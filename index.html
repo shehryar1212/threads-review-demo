@@ -69,6 +69,13 @@ button:hover,.button:hover{background:#1d4ed8}button:disabled{opacity:.6;cursor:
     <span class="profile-stat">Up to 3 per workflow run</span>
   </div>
   <p class="foot">This workflow currently responds to comments on the connected account's own posts. Keyword-based discovery and replies to other public accounts are a separate capability.</p>
+  <div style="margin-top:18px;padding-top:16px;border-top:1px solid #e4ebf5">
+    <h3>One-time publishing test</h3>
+    <p class="muted">Publish one clearly labelled test reply to your own post. This test can only be run once.</p>
+    <button id="testReply" type="button">Publish test reply</button>
+    <p id="testReplyStatus" class="status" role="status" aria-live="polite"></p>
+    <p id="testReplyLink" class="foot"></p>
+  </div>
 </section>
 <button id="back" type="button">Back to connection demo</button>
 </section>
@@ -99,6 +106,29 @@ button.addEventListener('click',async()=>{
   if(!response.ok||!data.success||!data.authorization_url)throw new Error('Could not start authorization. Please try again.');
   window.location.assign(data.authorization_url);
  }catch(e){status.textContent=e.message||'Connection could not be started.';button.disabled=false;}
+});
+const testReplyButton=document.getElementById('testReply');
+const testReplyStatus=document.getElementById('testReplyStatus');
+testReplyButton.addEventListener('click',async()=>{
+ if(!window.confirm('Publish one visible test reply to your own Threads post? This action can only be run once.'))return;
+ testReplyButton.disabled=true;
+ testReplyStatus.textContent='Sending the one-time test reply to Meta…';
+ try{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/threads-test-reply',{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true})
+  });
+  const data=await response.json();
+  if(!response.ok||!data.success||!data.published)throw new Error(data.error||'Meta did not confirm publication.');
+  testReplyStatus.textContent='✓ Reply published successfully. Reply ID: '+data.reply_id;
+  const link=document.createElement('a');
+  link.href=data.target_post_url;link.target='_blank';link.rel='noopener noreferrer';
+  link.textContent='Open the Threads post and verify the reply';
+  document.getElementById('testReplyLink').replaceChildren(link);
+  testReplyButton.textContent='Test already used';
+ }catch(error){
+  testReplyStatus.textContent=error.message||'The test could not be completed. Do not retry until the test record is checked.';
+  testReplyButton.textContent='Test request attempted';
+ }
 });
 const profileSearch=document.getElementById('profileSearch');
 const profileStatus=document.getElementById('profileStatus');
