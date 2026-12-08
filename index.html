@@ -26,7 +26,7 @@ button:hover,.button:hover{background:#1d4ed8}button:disabled{opacity:.6;cursor:
 @media(max-width:650px){.steps{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}header{padding:30px 20px}}
 </style></head>
 <body>
-<header><div><h1>Threads Reply Assistant</h1><p>Meta App Review demonstration · Threads account connection, insights and public profile research</p></div></header>
+<header><div><h1>Threads Reply Assistant</h1><p>Meta App Review demonstration · Threads account connection, insights, profile research and automatic replies</p></div></header>
 <main>
 <section id="connected" class="panel" aria-live="polite">
 <div class="success">✓ Threads account connected</div>
@@ -55,6 +55,20 @@ button:hover,.button:hover{background:#1d4ed8}button:disabled{opacity:.6;cursor:
     <div id="profilePosts" class="post-list"></div>
   </div>
   <p class="foot">Results come from Meta's Threads Profile Discovery API. Profile availability depends on Meta access level and public-profile eligibility.</p>
+</section>
+<section class="research" id="replyAutomation">
+  <h2>Automatic Reply Management</h2>
+  <p class="muted">The connected account checks replies to its own Threads posts. Gemini evaluates each comment and drafts a context-aware response. Spam, hostile or sensitive comments, and comments that cannot be answered confidently are skipped.</p>
+  <div class="steps">
+    <div class="step"><div class="num">STEP 01</div><strong>Read comments</strong><div class="muted">The scheduled workflow checks conversations on your recent posts.</div></div>
+    <div class="step"><div class="num">STEP 02</div><strong>Screen with Gemini</strong><div class="muted">Eligible comments receive a reply; unsuitable comments are skipped.</div></div>
+    <div class="step"><div class="num">STEP 03</div><strong>Publish and track</strong><div class="muted">Replies are published through the Threads API and recorded to prevent duplicate processing.</div></div>
+  </div>
+  <div class="profile-stats">
+    <span class="profile-stat">Up to 5 automatic replies per day</span>
+    <span class="profile-stat">Up to 3 per workflow run</span>
+  </div>
+  <p class="foot">This workflow currently responds to comments on the connected account's own posts. Keyword-based discovery and replies to other public accounts are a separate capability.</p>
 </section>
 <button id="back" type="button">Back to connection demo</button>
 </section>
