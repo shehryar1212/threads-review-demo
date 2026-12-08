@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Threads Reply Assistant | Review Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8fc;color:#172033;font:15px/1.6 Inter,Arial,sans-serif}
+header{background:#153f78;color:white;padding:42px 22px}header div,main{max-width:900px;margin:auto}
+h1{font-size:30px;margin:0 0 8px}header p{margin:0;color:#dbeafe}
+main{padding:30px 22px}.panel{background:white;border:1px solid #dfe7f1;border-radius:14px;padding:24px;margin-bottom:18px}
+h2{font-size:19px;margin:0 0 10px}.muted{color:#64748b}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.step{background:#f7faff;border:1px solid #e4ebf5;border-radius:10px;padding:14px}.num{color:#2563eb;font-weight:700;font-size:13px}
+button{border:0;border-radius:9px;background:#2563eb;color:white;padding:13px 19px;font-weight:600;cursor:pointer;font-size:15px}button:hover{background:#1d4ed8}button:disabled{opacity:.6;cursor:wait}
+.status{margin-top:14px;color:#475569}.foot{font-size:13px;color:#64748b}
+@media(max-width:650px){.steps{grid-template-columns:1fr}header{padding:30px 20px}}
+</style></head>
+<body>
+<header><div><h1>Threads Reply Assistant</h1><p>Meta App Review demonstration · Threads account connection and insights</p></div></header>
+<main>
+<section class="panel">
+<h2>Connect a Threads account</h2>
+<p class="muted">This demonstration uses Meta's official Threads OAuth authorization. After authorization, the server retrieves available account insights using the granted permission.</p>
+<div class="steps">
+<div class="step"><div class="num">STEP 01</div><strong>Authorize</strong><div class="muted">Continue to Meta and approve the requested Threads permissions.</div></div>
+<div class="step"><div class="num">STEP 02</div><strong>Connect</strong><div class="muted">The callback verifies the OAuth state and saves the connection server-side.</div></div>
+<div class="step"><div class="num">STEP 03</div><strong>View insights</strong><div class="muted">The server requests available metrics from the Threads Insights API.</div></div>
+</div>
+<button id="connect">Connect Threads account</button>
+<div id="status" class="status" role="status"></div>
+</section>
+<section class="panel"><h2>Why this permission is used</h2>
+<p class="muted">The threads_manage_insights permission allows the service to retrieve available account performance metrics, including profile views and engagement on posts. The metrics help the account owner review performance and inform future content and scheduling decisions.</p>
+<p class="foot">Access tokens remain on the server and are never displayed in this page.</p>
+</section>
+</main>
+<script>
+const SUPABASE_URL = "https://qsefpafmcfzxaomqlqtw.supabase.co";
+const button=document.getElementById('connect'),status=document.getElementById('status');
+button.addEventListener('click',async()=>{
+ button.disabled=true;status.textContent='Preparing secure Meta authorization…';
+ try{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/threads-oauth-start',{method:'GET'});
+  const data=await response.json();
+  if(!response.ok||!data.success||!data.authorization_url)throw new Error('Could not start authorization. Please try again.');
+  window.location.assign(data.authorization_url);
+ }catch(e){status.textContent=e.message||'Connection could not be started.';button.disabled=false;}
+});
+</script></body></html>
