@@ -10,26 +10,40 @@ h1{font-size:30px;margin:0 0 8px}header p{margin:0;color:#dbeafe}
 main{padding:30px 22px}.panel{background:white;border:1px solid #dfe7f1;border-radius:14px;padding:24px;margin-bottom:18px}
 h2{font-size:19px;margin:0 0 10px}.muted{color:#64748b}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
 .step{background:#f7faff;border:1px solid #e4ebf5;border-radius:10px;padding:14px}.num{color:#2563eb;font-weight:700;font-size:13px}
-button{border:0;border-radius:9px;background:#2563eb;color:white;padding:13px 19px;font-weight:600;cursor:pointer;font-size:15px}button:hover{background:#1d4ed8}button:disabled{opacity:.6;cursor:wait}
+button,.button{display:inline-block;border:0;border-radius:9px;background:#2563eb;color:white;padding:13px 19px;font-weight:600;cursor:pointer;font-size:15px;text-decoration:none}
+button:hover,.button:hover{background:#1d4ed8}button:disabled{opacity:.6;cursor:wait}
 .status{margin-top:14px;color:#475569}.foot{font-size:13px;color:#64748b}
-@media(max-width:650px){.steps{grid-template-columns:1fr}header{padding:30px 20px}}
+.success{color:#137547;font-weight:700;margin-bottom:6px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.metric{background:#f7faff;border:1px solid #e4ebf5;border-radius:10px;padding:16px}.metric span{display:block;color:#64748b;font-size:13px}.metric strong{font-size:25px}
+#connected{display:none}.account{font-size:22px;font-weight:700;margin:4px 0 8px}
+@media(max-width:650px){.steps{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}header{padding:30px 20px}}
 </style></head>
 <body>
 <header><div><h1>Threads Reply Assistant</h1><p>Meta App Review demonstration · Threads account connection and insights</p></div></header>
 <main>
-<section class="panel">
+<section id="connected" class="panel" aria-live="polite">
+<div class="success">✓ Threads account connected</div>
+<div id="username" class="account"></div>
+<p class="muted">Meta authorization completed successfully. The callback verified the OAuth state, saved the access token securely on the server, and retrieved the available account insights using threads_manage_insights.</p>
+<h2>Retrieved Threads insights</h2>
+<p class="muted">Metrics returned by the Threads Insights API for the connected account.</p>
+<div id="metrics" class="metrics"></div>
+<p id="warning" class="muted"></p>
+<button id="back" type="button">Back to connection demo</button>
+</section>
+<section id="connectPanel" class="panel">
 <h2>Connect a Threads account</h2>
 <p class="muted">This demonstration uses Meta's official Threads OAuth authorization. After authorization, the server retrieves available account insights using the granted permission.</p>
 <div class="steps">
 <div class="step"><div class="num">STEP 01</div><strong>Authorize</strong><div class="muted">Continue to Meta and approve the requested Threads permissions.</div></div>
 <div class="step"><div class="num">STEP 02</div><strong>Connect</strong><div class="muted">The callback verifies the OAuth state and saves the connection server-side.</div></div>
-<div class="step"><div class="num">STEP 03</div><strong>View insights</strong><div class="muted">The server requests available metrics from the Threads Insights API.</div></div>
+<div class="step"><div class="num">STEP 03</div><strong>View insights</strong><div class="muted">Your connected account's available metrics appear here after authorization.</div></div>
 </div>
 <button id="connect">Connect Threads account</button>
 <div id="status" class="status" role="status"></div>
 </section>
 <section class="panel"><h2>Why this permission is used</h2>
-<p class="muted">The threads_manage_insights permission allows the service to retrieve available account performance metrics, including profile views and engagement on posts. The metrics help the account owner review performance and inform future content and scheduling decisions.</p>
+<p class="muted">The threads_manage_insights permission allows the service to retrieve available account performance metrics, including profile views and engagement. The metrics help the account owner review performance and inform future content and scheduling decisions.</p>
 <p class="foot">Access tokens remain on the server and are never displayed in this page.</p>
 </section>
 </main>
@@ -45,4 +59,29 @@ button.addEventListener('click',async()=>{
   window.location.assign(data.authorization_url);
  }catch(e){status.textContent=e.message||'Connection could not be started.';button.disabled=false;}
 });
+document.getElementById('back').addEventListener('click',()=>{
+ document.getElementById('connected').style.display='none';
+ document.getElementById('connectPanel').style.display='block';
+});
+function showConnection(payload){
+ document.getElementById('username').textContent='@'+(payload.username||'connected account');
+ const grid=document.getElementById('metrics');
+ grid.replaceChildren();
+ (payload.metrics||[]).forEach(item=>{
+  const card=document.createElement('div');card.className='metric';
+  const label=document.createElement('span');label.textContent=item.label||item.name||'Metric';
+  const value=document.createElement('strong');value.textContent=item.value??'—';
+  card.append(label,value);grid.append(card);
+ });
+ document.getElementById('warning').textContent=payload.warning||'';
+ document.getElementById('connectPanel').style.display='none';
+ document.getElementById('connected').style.display='block';
+}
+const hash=new URLSearchParams(window.location.hash.slice(1));
+const encoded=hash.get('connected');
+if(encoded){
+ try{showConnection(JSON.parse(encoded));}
+ catch(e){status.textContent='The account connected, but the results could not be displayed. Please return to the demo.';}
+ history.replaceState(null,'',window.location.pathname+window.location.search);
+}
 </script></body></html>
