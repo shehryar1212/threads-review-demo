@@ -15,11 +15,18 @@ button:hover,.button:hover{background:#1d4ed8}button:disabled{opacity:.6;cursor:
 .status{margin-top:14px;color:#475569}.foot{font-size:13px;color:#64748b}
 .success{color:#137547;font-weight:700;margin-bottom:6px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
 .metric{background:#f7faff;border:1px solid #e4ebf5;border-radius:10px;padding:16px}.metric span{display:block;color:#64748b;font-size:13px}.metric strong{font-size:25px}
+.research{margin:24px 0 18px;padding:20px;border:1px solid #dfe7f1;border-radius:12px;background:#fbfdff}
+.search-row{display:flex;gap:10px;margin-top:14px}.search-row input{flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:9px;padding:12px 14px;font:inherit}
+.profile-head{display:flex;align-items:center;gap:14px;margin-top:18px}.profile-head img{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#e2e8f0}
+.profile-name{font-weight:700;font-size:18px}.profile-stats{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}.profile-stat{background:#eff6ff;border-radius:8px;padding:8px 11px;font-size:13px}
+.post-list{display:grid;gap:10px}.post{background:#f7faff;border:1px solid #e4ebf5;border-radius:10px;padding:14px}.post-meta{font-size:12px;color:#64748b;margin-bottom:7px}.post a{display:inline-block;margin-top:8px;color:#2563eb;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:520px){.search-row{flex-direction:column}.search-row button{width:100%}}
 #connected{display:none}.account{font-size:22px;font-weight:700;margin:4px 0 8px}
 @media(max-width:650px){.steps{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}header{padding:30px 20px}}
 </style></head>
 <body>
-<header><div><h1>Threads Reply Assistant</h1><p>Meta App Review demonstration · Threads account connection and insights</p></div></header>
+<header><div><h1>Threads Reply Assistant</h1><p>Meta App Review demonstration · Threads account connection, insights and public profile research</p></div></header>
 <main>
 <section id="connected" class="panel" aria-live="polite">
 <div class="success">✓ Threads account connected</div>
@@ -29,6 +36,26 @@ button:hover,.button:hover{background:#1d4ed8}button:disabled{opacity:.6;cursor:
 <p class="muted">Metrics returned by the Threads Insights API for the connected account.</p>
 <div id="metrics" class="metrics"></div>
 <p id="warning" class="muted"></p>
+<section class="research">
+  <h2>Public Profile Research</h2>
+  <p class="muted">Look up a public Threads account and review its profile and recent public posts for competitor research. Enter an exact username, without the @ symbol.</p>
+  <div class="search-row">
+    <input id="profileUsername" type="text" maxlength="30" autocomplete="off" placeholder="e.g. meta" aria-label="Public Threads username">
+    <button id="profileSearch" type="button">Find profile</button>
+  </div>
+  <p id="profileStatus" class="status" role="status" aria-live="polite"></p>
+  <div id="profileResult" hidden>
+    <div class="profile-head">
+      <img id="profileAvatar" alt="" hidden>
+      <div><div id="profileName" class="profile-name"></div><div id="profileHandle" class="muted"></div></div>
+    </div>
+    <p id="profileBio" class="muted"></p>
+    <div id="profileStats" class="profile-stats"></div>
+    <h3>Recent public posts</h3>
+    <div id="profilePosts" class="post-list"></div>
+  </div>
+  <p class="foot">Results come from Meta's Threads Profile Discovery API. Profile availability depends on Meta access level and public-profile eligibility.</p>
+</section>
 <button id="back" type="button">Back to connection demo</button>
 </section>
 <section id="connectPanel" class="panel">
@@ -59,6 +86,54 @@ button.addEventListener('click',async()=>{
   window.location.assign(data.authorization_url);
  }catch(e){status.textContent=e.message||'Connection could not be started.';button.disabled=false;}
 });
+const profileSearch=document.getElementById('profileSearch');
+const profileStatus=document.getElementById('profileStatus');
+profileSearch.addEventListener('click',async()=>{
+ const field=document.getElementById('profileUsername');
+ const username=field.value.trim().replace(/^@/,'');
+ if(!/^[a-zA-Z0-9._]{1,30}$/.test(username)){
+  profileStatus.textContent='Enter a valid Threads username.';return;
+ }
+ profileSearch.disabled=true;
+ profileStatus.textContent='Searching public Threads profile…';
+ document.getElementById('profileResult').hidden=true;
+ try{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/threads-profile-discovery',{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Profile lookup failed.');
+  const profile=data.profile||{};
+  document.getElementById('profileName').textContent=profile.name||profile.username||username;
+  document.getElementById('profileHandle').textContent='@'+(profile.username||username);
+  document.getElementById('profileBio').textContent=profile.biography||'No public bio provided.';
+  const avatar=document.getElementById('profileAvatar');
+  if(profile.profile_picture_url){avatar.src=profile.profile_picture_url;avatar.hidden=false;}
+  else{avatar.removeAttribute('src');avatar.hidden=true;}
+  const stats=document.getElementById('profileStats');stats.replaceChildren();
+  [['Followers',profile.follower_count],['Views',profile.views_count],['Likes',profile.likes_count],['Verified',profile.is_verified===true?'Yes':profile.is_verified===false?'No':null]].forEach(([label,value])=>{
+   if(value===null||value===undefined)return;
+   const item=document.createElement('span');item.className='profile-stat';
+   item.textContent=label+': '+(typeof value==='number'?Number(value).toLocaleString():value);stats.append(item);
+  });
+  const posts=document.getElementById('profilePosts');posts.replaceChildren();
+  (data.posts||[]).forEach(post=>{
+   const card=document.createElement('article');card.className='post';
+   const meta=document.createElement('div');meta.className='post-meta';
+   const date=post.timestamp?new Date(post.timestamp).toLocaleString(): 'Public post';
+   meta.textContent=(post.media_type||'Post')+' · '+date;
+   const body=document.createElement('div');body.textContent=post.text||'This post has no text.';
+   card.append(meta,body);
+   if(post.permalink){const link=document.createElement('a');link.href=post.permalink;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View on Threads';card.append(link);}
+   posts.append(card);
+  });
+  if(!(data.posts||[]).length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No public posts were returned for this profile.';posts.append(empty);}
+  document.getElementById('profileResult').hidden=false;
+  profileStatus.textContent='Profile and public posts retrieved successfully.';
+ }catch(error){profileStatus.textContent=error.message||'Profile lookup failed.';}
+ finally{profileSearch.disabled=false;}
+});
+document.getElementById('profileUsername').addEventListener('keydown',event=>{if(event.key==='Enter')profileSearch.click();});
 document.getElementById('back').addEventListener('click',()=>{
  document.getElementById('connected').style.display='none';
  document.getElementById('connectPanel').style.display='block';
